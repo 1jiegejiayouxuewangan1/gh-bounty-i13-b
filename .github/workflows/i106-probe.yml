@@ -1,0 +1,61 @@
+name: i106-probe-v1
+on:
+  workflow_dispatch:
+    inputs:
+      raw_input:
+        description: 'raw input'
+        required: false
+        default: ''
+      delim_probe:
+        description: 'delim probe'
+        required: false
+        default: ''
+jobs:
+  probe:
+    runs-on: ubuntu-latest
+    steps:
+      - name: A-env-escape
+        env:
+          RAW: ${{ github.event.inputs.raw_input }}
+        run: |
+          echo "A_START len=${#RAW}"
+          cat > /tmp/a_env_probe.txt <<'XEOF'
+          value: $RAW
+          XEOF
+          printf 'RAW_HEX_TAIL='; printf '%s' "$RAW" | od -An -c | head -5
+          # write raw (with newlines) into GITHUB_ENV without delimiter usage
+          python3 - <<'PY'
+          import os
+          v=os.environ.get('RAW','')
+          with open(os.environ.get('GITHUB_ENV',''),'a') as f:
+              f.write('I106_A=plain\n')
+              f.write('I106_A_RAW<<I106A_DELIM\n'+v+'\nI106A_DELIM\n')
+          print('wrote env file len', len(v))
+          PY
+          echo "A_END"
+      - name: B-read-env
+        run: |
+          echo "B_START"
+          echo "I106_A=[${I106_A:-<unset>}]"
+          echo "I106_A_RAW=[${I106_A_RAW:-<unset>}]"
+          echo "I106_A_CONT=[${I106_A_CONT:-<unset>}]"
+          echo "I106_A_NL=[${I106_A_NL:-<unset>}]"
+          echo "B_END"
+      - name: C-path
+        run: |
+          echo "C_START"
+          python3 - <<'PY'
+          import os
+          p=os.environ.get('GITHUB_PATH','')
+          with open(p,'a') as f:
+              f.write('/tmp/dummy-i106-path\n')
+          print('path file written', p)
+          PY
+          echo "PATH_HEAD=[${PATH:0:40}]"
+          echo "C_END"
+      - name: D-after
+        run: |
+          echo "D_START"
+          echo "PATH_HAS_I106=$(echo "$PATH" | tr ':' '\n' | grep -c 'dummy-i106-path')"
+          echo "D_END"
+
