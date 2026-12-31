@@ -25,5 +25,4 @@ jobs:
         run: |
           echo "HEAD=$(git rev-parse HEAD)"
           echo "WHO=$(cat WHO.txt 2>/dev/null || echo NONE)"
-          echo "WF_MARK=$(grep -m1 'DEF=' .github/workflows/i106-refamb.yml | sed 's/^ *//')"
-
+          echo "SHA_CTX=${{ github.sha }}"
